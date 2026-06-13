@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Teacher's Presentation Companion — The London Oratory School, Department of Mathematics. A glassmorphism overlay for live lessons: countdown timer, instant question re-tester and formative assessment, layered over Google Slides or Office 365." />
+<title>Presentation Companion · The London Oratory School · Mathematics</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="assets/css/style.css" />
+
+<!-- Libraries (CDN, UMD globals: THREE, gsap). Deferred so they load in order; the app degrades gracefully if any fail. -->
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+<!-- Scene + tool modules (classic scripts, run in order after the DOM is parsed) -->
+<script defer src="lib/three-scene.js"></script>
+<script defer src="assets/js/retester.js"></script>
+<script defer src="assets/js/timer.js"></script>
+<script defer src="assets/js/assessment.js"></script>
+<script defer src="assets/js/sidebar.js"></script>
+<script defer src="assets/js/app.js"></script>
+</head>
+
+<body>
+
+<!-- ============================================================= -->
+<!-- VIEW 1 — UPLOAD / SETUP                                        -->
+<!-- ============================================================= -->
+<main id="setup" class="view view--setup">
+  <div class="setup-aura" aria-hidden="true"></div>
+
+  <section class="setup-card glass">
+    <div class="brand brand--full">
+      <span class="brand-school">The London Oratory School</span>
+      <span class="brand-dept">Department <em>of</em> Mathematics</span>
+    </div>
+
+    <h1 class="setup-title">Presentation Companion</h1>
+    <p class="setup-lead">
+      Paste a <strong>Google Slides</strong> or <strong>Office 365</strong> embed link.
+      Your slides fill the screen; the companion floats on top — timer, instant
+      re-tester and formative checks, a keystroke away.
+    </p>
+
+    <form id="setupForm" class="setup-form" autocomplete="off">
+      <label class="ui field-label" for="embedUrl">Slides embed URL</label>
+      <div class="field-row">
+        <input
+          id="embedUrl"
+          class="field-input"
+          type="url"
+          inputmode="url"
+          placeholder="https://docs.google.com/presentation/d/…/embed?start=false"
+          spellcheck="false"
+          required />
+        <button id="startBtn" class="btn btn--gold ui" type="submit">Begin&nbsp;lesson</button>
+      </div>
+      <p id="setupError" class="setup-error ui" role="alert" hidden></p>
+    </form>
+
+    <details class="setup-help">
+      <summary class="ui">How do I get an embed link?</summary>
+      <div class="help-body">
+        <p><strong>Google Slides</strong> — open your deck, then
+          <em>File → Share → Publish to web → Embed</em>. Copy the link from the
+          <code>src="…"</code>. A normal <code>/edit</code> or <code>/pub</code> share
+          link is fine too — it will be converted automatically.</p>
+        <p><strong>Office 365 / PowerPoint online</strong> — open in PowerPoint for the
+          web, then <em>File → Share → Embed</em>, and copy the <code>src</code> URL
+          (it usually ends with <code>action=embedview</code>).</p>
+      </div>
+    </details>
+
+    <p class="setup-foot ui">No sign-in · no upload · everything stays on this device.</p>
+  </section>
+</main>
+
+<!-- ============================================================= -->
+<!-- VIEW 2 — PRESENTATION MODE                                     -->
+<!-- ============================================================= -->
+<main id="stage" class="view view--stage" hidden>
+  <iframe
+    id="slideFrame"
+    class="slide-frame"
+    title="Lesson slides"
+    allow="fullscreen; autoplay"
+    allowfullscreen
+    referrerpolicy="no-referrer-when-downgrade"></iframe>
+
+  <!-- Floating glass sidebar -->
+  <aside id="sidebar" class="sidebar is-collapsed" aria-label="Presentation companion">
+
+    <!-- Collapsed mini-bar (always visible) -->
+    <div class="minibar glass">
+      <div class="brand brand--mini" aria-label="The London Oratory School, Department of Mathematics">
+        <span class="brand-school">The London Oratory School</span>
+        <span class="brand-dept">Department <em>of</em> Mathematics</span>
+      </div>
+
+      <div class="minibar-tools">
+        <button class="tool-btn" data-tool="timer"  title="Countdown timer (T)" aria-label="Countdown timer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/><path d="M19 5l1.5-1.5"/></svg>
+          <span class="tool-key ui">T</span>
+        </button>
+        <button class="tool-btn" data-tool="retest" title="Question re-tester (Q)" aria-label="Question re-tester">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>
+          <span class="tool-key ui">Q</span>
+        </button>
+        <button class="tool-btn" data-tool="assess" title="Formative assessment (A)" aria-label="Formative assessment">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l2.5 2.5L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span class="tool-key ui">A</span>
+        </button>
+      </div>
+
+      <div class="minibar-foot">
+        <button id="expandToggle" class="icon-btn" title="Open companion" aria-label="Open companion" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="chev"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button id="exitBtn" class="icon-btn" title="Exit to setup (Esc)" aria-label="Exit to setup">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Expanded panel -->
+    <div class="panel-wrap">
+      <div id="panel" class="panel glass" role="region" aria-label="Companion tools">
+        <canvas id="sidebarFx" class="panel-fx" aria-hidden="true"></canvas>
+
+        <header class="panel-head">
+          <div class="brand brand--full brand--panel">
+            <span class="brand-school">The London Oratory School</span>
+            <span class="brand-dept">Department <em>of</em> Mathematics</span>
+          </div>
+          <button id="collapseBtn" class="icon-btn icon-btn--close" title="Collapse (Esc)" aria-label="Collapse companion">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </header>
+
+        <nav class="panel-tabs ui" role="tablist">
+          <button class="ptab" data-tab="timer"  role="tab">Timer</button>
+          <button class="ptab" data-tab="retest" role="tab">Re-test</button>
+          <button class="ptab" data-tab="assess" role="tab">Assess</button>
+        </nav>
+
+        <div class="panel-body">
+
+          <!-- TOOL 1 — TIMER -->
+          <section class="tool-pane" data-pane="timer">
+            <div class="ring-wrap">
+              <svg class="ring" viewBox="0 0 220 220" aria-hidden="true">
+                <circle class="ring-track" cx="110" cy="110" r="100" />
+                <circle class="ring-prog"  cx="110" cy="110" r="100" />
+              </svg>
+              <div class="ring-center">
+                <div id="timeDisplay" class="time">05:00</div>
+                <div class="time-sub ui">remaining</div>
+              </div>
+            </div>
+
+            <div class="presets ui" role="group" aria-label="Timer presets">
+              <button class="chip" data-mins="5">5 min</button>
+              <button class="chip" data-mins="10">10 min</button>
+              <button class="chip" data-mins="15">15 min</button>
+              <button class="chip" data-mins="30">30 min</button>
+            </div>
+
+            <div class="custom-row ui">
+              <input id="customTime" class="field-input field-input--sm" type="text"
+                     inputmode="numeric" placeholder="MM:SS" maxlength="5" aria-label="Custom duration in minutes and seconds" />
+              <button id="setCustom" class="btn btn--ghost">Set</button>
+            </div>
+
+            <div class="timer-controls ui">
+              <button id="startPause" class="btn btn--gold">Start</button>
+              <button id="resetTimer" class="btn btn--ghost">Reset</button>
+            </div>
+          </section>
+
+          <!-- TOOL 2 — RE-TESTER -->
+          <section class="tool-pane" data-pane="retest" hidden>
+            <label class="ui field-label" for="rtInput">Original question</label>
+            <textarea id="rtInput" class="field-area" rows="3"
+              placeholder="e.g.  Increase £40 by 15%.  Or:  A rectangle is 8 cm by 5 cm. Find its area in cm²."></textarea>
+
+            <button id="rtRegen" class="btn btn--gold ui">Regenerate numbers</button>
+
+            <div id="rtCard" class="rt-card" hidden>
+              <p class="rt-kicker ui">New version · same method</p>
+              <p id="rtOutput" class="rt-output"></p>
+            </div>
+            <p class="rt-note ui">Integers, decimals, fractions, ratios, percentages, money and simple
+              equations are re-rolled to stay mathematically coherent. Units are preserved.</p>
+          </section>
+
+          <!-- TOOL 3 — ASSESSMENT BUILDER -->
+          <section class="tool-pane" data-pane="assess" hidden>
+            <div class="seg ui" role="group" aria-label="Assessment type">
+              <button class="seg-btn is-active" data-type="mcq">Multiple choice</button>
+              <button class="seg-btn" data-type="tf">True / False</button>
+            </div>
+
+            <label class="ui field-label" for="asQ">Question</label>
+            <textarea id="asQ" class="field-area" rows="2" placeholder="Type the question pupils will see…"></textarea>
+
+            <div id="asOptions" class="as-builder ui"><!-- options injected by JS --></div>
+
+            <button id="asLaunch" class="btn btn--gold ui">Launch full-screen (A)</button>
+            <p class="rt-note ui">Mark the correct answer with the circle on the left, then launch.</p>
+          </section>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- TOOL 3 — full-screen assessment takeover -->
+  <div id="assessOverlay" class="assess" hidden role="dialog" aria-modal="true" aria-label="Formative assessment">
+    <div class="assess-inner">
+      <p class="assess-kicker ui">Formative check · The London Oratory School</p>
+      <h2 id="assessQ" class="assess-q">Question</h2>
+      <div id="assessOptions" class="assess-options"></div>
+      <div class="assess-bar ui">
+        <button id="revealBtn" class="btn btn--gold">Reveal answer</button>
+        <button id="assessClose" class="btn btn--ghost">Close (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- transient toast for keyboard actions -->
+  <div id="toast" class="toast ui" hidden></div>
+</main>
+
+</body>
+</html>
