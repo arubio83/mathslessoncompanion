@@ -90,6 +90,26 @@
     JSZipUtils.__fetchPatched = true;
   }
 
+  /* PPTXjs pollutes Object.prototype with an ENUMERABLE `set` helper. GSAP walks
+     enumerable properties during tween init, hits that inherited `set`, calls it, and
+     it reads `.length` of undefined → "Cannot read properties of undefined (reading
+     'length')". That breaks EVERY GSAP animation after an upload (the file-info fade —
+     surfaced as a bogus "could not render" — and every tool-panel/overlay animation).
+     We pre-seed a non-enumerable, writable `set`; PPTXjs's later `Object.prototype.set =`
+     assignment keeps the property non-enumerable, so GSAP never sees it. */
+  function guardObjectProtoSet() {
+    try {
+      var d = Object.getOwnPropertyDescriptor(Object.prototype, 'set');
+      if (!d) {
+        Object.defineProperty(Object.prototype, 'set',
+          { value: undefined, enumerable: false, writable: true, configurable: true });
+      } else if (d.enumerable) {
+        Object.defineProperty(Object.prototype, 'set',
+          { value: d.value, enumerable: false, writable: true, configurable: true });
+      }
+    } catch (e) { /* non-fatal */ }
+  }
+
   var libsP = null;
   function loadLibs() {
     if (libsP) return libsP;
@@ -101,7 +121,7 @@
       .then(function () { patchJSZipUtils(); return loadScript(CDN.filereader); })
       .then(function () { return loadScript(CDN.d3); })
       .then(function () { return loadScript(CDN.nvd3); })
-      .then(function () { return loadScript(CDN.pptxjs); })
+      .then(function () { guardObjectProtoSet(); return loadScript(CDN.pptxjs); })
       .catch(function (e) { libsP = null; throw e; });
     return libsP;
   }

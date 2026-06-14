@@ -116,6 +116,13 @@ PPTXjs ships against the **JSZip v2** API, lazy-loaded from CDN with its depende
 
 Notes / shims applied in `pptx.js`:
 
+- **`Object.prototype.set` is neutralised.** PPTXjs adds an *enumerable* `set` helper to
+  `Object.prototype`. GSAP walks enumerable properties when starting a tween, hits that
+  inherited `set`, and it throws *"Cannot read properties of undefined (reading 'length')"*
+  — which breaks **every GSAP animation after an upload** (the file-info fade, surfaced as
+  a bogus "could not render this file", and all the tool-panel/overlay buttons). We
+  pre-seed a **non-enumerable** `set` before PPTXjs loads so its assignment stays
+  non-enumerable and GSAP never sees it.
 - **d3 + nv.d3 are loaded** even though most lessons have no charts — PPTXjs references
   them in code paths that ordinary real-world decks hit, and without them it throws
   *"nv is not defined"* and renders nothing.
