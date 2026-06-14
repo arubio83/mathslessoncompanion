@@ -60,8 +60,9 @@ A `.pptx` always takes priority over a pasted URL. The slide fills the viewport;
 | `A` | Launch / dismiss the **Assessment** overlay |
 | `Esc` | Close the open overlay → panel → then exit to setup |
 
-For an uploaded `.pptx` there are also on-screen **‹ / ›** buttons and a **Slide _n_ of _N_**
-counter in the mini-bar. Arrow-key navigation and the tool shortcuts coexist.
+For an uploaded `.pptx`, the mini-bar shows a **Slide _n_ of _N_** counter with **‹ / ›**
+buttons directly beneath it (they grey out at the first/last slide). Arrow-key navigation
+and the tool shortcuts coexist; nothing floats over the slide.
 
 > **Caveat (URL-embed mode only):** once you click *inside* an embedded Slides/365
 > iframe, keystrokes go to Google/Microsoft, so shortcuts pause until you click back
@@ -69,8 +70,24 @@ counter in the mini-bar. Arrow-key navigation and the tool shortcuts coexist.
 > Every tool also has a clickable control regardless.
 
 > **Very large, image-heavy decks** (tens of MB) parse slowly because the in-browser
-> unzip is synchronous; typical KS3 maths decks render in well under a second. Charts
-> and embedded video aren't rendered (text, shapes, images and backgrounds are).
+> unzip is synchronous; typical KS3 maths decks render in well under a second.
+
+### Rendering fidelity (important)
+
+PPTXjs is a best-effort **static** renderer. It does **not** replay PowerPoint
+**animations / build steps / slide transitions** (every element is shown in its final
+state), and it **ignores image crop rectangles** (a cropped picture is drawn from the
+full original image, so it can look stretched or show too much). Charts and embedded
+video also aren't rendered.
+
+If a deck relies on those, you have two good options:
+
+1. **Use "Or embed from URL"** (Google Slides / Office 365). That renders through
+   Google's / Microsoft's own engine, so animations, crops and everything else are
+   pixel-perfect. Best when fidelity matters and the embed isn't network-blocked.
+2. **Bake the crops into the upload deck:** in PowerPoint, select the pictures →
+   *Picture Format → Compress Pictures → tick "Delete cropped areas of pictures"* →
+   save. The crop becomes part of the image, so the upload path then shows it correctly.
 
 ---
 

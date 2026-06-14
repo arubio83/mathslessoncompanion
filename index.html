@@ -122,16 +122,6 @@
     referrerpolicy="no-referrer-when-downgrade"
     hidden></iframe>
 
-  <!-- on-screen slide navigation (pptx mode only) -->
-  <div id="slideNav" class="slide-nav" hidden>
-    <button id="prevSlide" class="nav-btn" aria-label="Previous slide (←)">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-    </button>
-    <span id="navCount" class="nav-count ui">1 / 1</span>
-    <button id="nextSlide" class="nav-btn" aria-label="Next slide (→)">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
-    </button>
-  </div>
 
   <!-- Floating glass sidebar -->
   <aside id="sidebar" class="sidebar is-collapsed" aria-label="Presentation companion">
@@ -168,6 +158,14 @@
       <div id="slideCounter" class="slide-counter ui" hidden>
         <span class="sc-label">slide</span>
         <span class="sc-nums"><b id="slideCur">1</b><span class="sc-sep">/</span><span id="slideTotal">1</span></span>
+        <div class="sc-nav">
+          <button id="prevSlide" class="sc-arrow" title="Previous slide (←)" aria-label="Previous slide">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <button id="nextSlide" class="sc-arrow" title="Next slide (→)" aria-label="Next slide">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
       </div>
 
       <div class="minibar-foot">

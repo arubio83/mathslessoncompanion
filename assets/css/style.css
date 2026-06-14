@@ -589,12 +589,22 @@ button{ font-family: var(--ui); cursor:pointer; color:inherit; }
   text-shadow: 0 0 6px rgba(201,168,76,.5); margin-top:1px;
 }
 
-/* slide counter in the mini-bar (pptx mode) */
-.slide-counter{ display:flex; flex-direction:column; align-items:center; gap:1px; }
+/* slide counter + prev/next arrows in the mini-bar (pptx mode) */
+.slide-counter{ display:flex; flex-direction:column; align-items:center; gap:3px; }
 .sc-label{ font-size:.5rem; letter-spacing:.18em; text-transform:uppercase; color:var(--text-faint); }
 .sc-nums{ font-family: var(--serif); font-size:.82rem; color: var(--gold); }
 .sc-nums b{ color: var(--text); font-weight:600; }
 .sc-sep{ color: var(--text-faint); margin:0 1px; }
+.sc-nav{ display:flex; gap:6px; margin-top:3px; }
+.sc-arrow{
+  width:26px; height:26px; border-radius:8px;
+  display:grid; place-items:center;
+  background: rgba(255,255,255,.06); border:1px solid var(--glass-line); color: var(--text-dim);
+}
+.sc-arrow svg{ width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.sc-arrow:hover{ border-color: var(--gold-line); color: var(--gold); }
+.sc-arrow:active{ transform: translateY(1px); }
+.sc-arrow:disabled{ opacity:.3; pointer-events:none; }
 
 /* ============================================================
    IMPROVEMENT 1 — upload zone + rendered pptx stage + nav
@@ -656,28 +666,6 @@ button{ font-family: var(--ui); cursor:pointer; color:inherit; }
 .pptx-stage{ position:absolute; inset:0; background: var(--navy); overflow:hidden; }
 .pptx-host{ position:absolute; inset:0; }
 .pptx-host .slide{ box-shadow: 0 22px 60px rgba(0,0,0,.6); }
-
-.slide-nav{
-  position:fixed; left:50%; bottom:22px; transform: translateX(-50%);
-  z-index:45;
-  display:flex; align-items:center; gap:14px;
-  padding:8px 14px; border-radius:999px;
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
-  border:1px solid var(--glass-line);
-  box-shadow: 0 12px 30px rgba(0,0,0,.5);
-}
-.nav-btn{
-  width:42px; height:42px; border-radius:50%;
-  display:grid; place-items:center;
-  background: rgba(255,255,255,.06); border:1px solid var(--glass-line); color: var(--text);
-}
-.nav-btn svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-.nav-btn:hover{ border-color: var(--gold-line); color: var(--gold); }
-.nav-count{
-  font-family: var(--serif); font-size:.95rem; color: var(--text);
-  min-width:54px; text-align:center; font-variant-numeric: tabular-nums;
-}
 
 /* ============================================================
    RESPONSIVE

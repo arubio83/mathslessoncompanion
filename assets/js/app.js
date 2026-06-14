@@ -39,11 +39,9 @@
     // pptx stage
     var pptxStage  = document.getElementById('pptxStage');
     var pptxHost   = document.getElementById('pptxHost');
-    var slideNav   = document.getElementById('slideNav');
     var slideCounter = document.getElementById('slideCounter');
     var slideCur   = document.getElementById('slideCur');
     var slideTotal = document.getElementById('slideTotal');
-    var navCount   = document.getElementById('navCount');
     var prevBtn    = document.getElementById('prevSlide');
     var nextBtn    = document.getElementById('nextSlide');
 
@@ -63,7 +61,8 @@
       global.PptxView.onChange(function (i, n) {
         if (slideCur)   slideCur.textContent   = (i + 1);
         if (slideTotal) slideTotal.textContent = n;
-        if (navCount)   navCount.textContent   = (i + 1) + ' / ' + n;
+        if (prevBtn)    prevBtn.disabled = (i <= 0);
+        if (nextBtn)    nextBtn.disabled = (i >= n - 1);
       });
     }
     if (prevBtn) prevBtn.addEventListener('click', function () { global.PptxView && global.PptxView.prev(); });
@@ -162,7 +161,7 @@
       mode = 'pptx';
       setup.hidden = true; stage.hidden = false;
       pptxStage.hidden = false; frame.hidden = true;
-      slideNav.hidden = false; slideCounter.hidden = false;
+      slideCounter.hidden = false;
       if (hasGsap()) gsap.fromTo(stage, { opacity: 0 }, { opacity: 1, duration: 0.45, ease: 'power2.out' });
       // ensure correct scale now the stage has real dimensions
       requestAnimationFrame(function () { global.PptxView.show(0); global.PptxView.fit(); });
@@ -174,7 +173,7 @@
       try { localStorage.setItem(STORE, urlInput.value.trim()); } catch (e) {}
       setup.hidden = true; stage.hidden = false;
       pptxStage.hidden = true; frame.hidden = false;
-      slideNav.hidden = true; slideCounter.hidden = true;
+      slideCounter.hidden = true;
       if (hasGsap()) gsap.fromTo(stage, { opacity: 0 }, { opacity: 1, duration: 0.45, ease: 'power2.out' });
     }
 
