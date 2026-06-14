@@ -389,36 +389,51 @@ button{ font-family: var(--ui); cursor:pointer; color:inherit; }
    ============================================================ */
 .tool-pane{ animation:none; }
 
+/* Improvement 2 — solid high-contrast card so the timer stays legible
+   over white slide backgrounds (not relying on the glass blur). */
+.timer-card{
+  background: radial-gradient(120% 120% at 50% 0%, #0e1730 0%, var(--navy) 72%);
+  border:1px solid var(--gold-line);
+  border-radius: 20px;
+  padding: 22px 22px 18px;
+  margin-bottom: 16px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 14px 34px rgba(0,0,0,.5);
+}
 .ring-wrap{
   position:relative;
-  width:200px; height:200px;
-  margin: 4px auto 18px;
+  width:210px; height:210px;
+  margin: 0 auto;
 }
 .ring{ width:100%; height:100%; transform: rotate(-90deg); }
-.ring-track{ fill:none; stroke: rgba(255,255,255,.10); stroke-width:10; }
+.ring-track{ fill:none; stroke: rgba(255,255,255,.14); stroke-width:16; }
 .ring-prog{
   fill:none;
   stroke: var(--blue);
-  stroke-width:10;
+  stroke-width:16;                 /* thicker + brighter — reads on any slide */
   stroke-linecap:round;
-  /* circumference of r=100 → 628.318 */
-  stroke-dasharray: 628.318;
+  stroke-dasharray: 628.318;       /* circumference of r=100 */
   stroke-dashoffset: 0;
+  filter: drop-shadow(0 0 5px currentColor);
 }
 .ring-center{
-  position:absolute; inset:0;
+  position:absolute; top:50%; left:50%; transform: translate(-50%,-50%);
+  width:128px; height:128px; border-radius:50%;
+  background: var(--navy);                       /* SOLID deep navy */
+  border:1px solid rgba(201,168,76,.30);
+  box-shadow: inset 0 0 18px rgba(0,0,0,.6);
   display:flex; flex-direction:column; align-items:center; justify-content:center;
 }
 .time{
   font-family: var(--serif);
-  font-size: 2.9rem;
+  font-size: 2.7rem;
   font-variant-numeric: tabular-nums;
   letter-spacing:.02em;
-  color: var(--text);
+  color: var(--gold);                            /* gold digits */
+  text-shadow: 0 0 14px rgba(201,168,76,.55), 0 1px 2px rgba(0,0,0,.6);
 }
 .time-sub{
-  font-size:.66rem; letter-spacing:.22em; text-transform:uppercase;
-  color: var(--text-faint); margin-top:.2rem;
+  font-size:.6rem; letter-spacing:.22em; text-transform:uppercase;
+  color: var(--text-faint); margin-top:.25rem;
 }
 
 .presets{ display:grid; grid-template-columns: repeat(4,1fr); gap:7px; margin-bottom:12px; }
@@ -548,6 +563,120 @@ button{ font-family: var(--ui); cursor:pointer; color:inherit; }
   padding:.6rem 1.1rem; border-radius:999px;
   -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   box-shadow: 0 10px 30px rgba(0,0,0,.5);
+}
+
+/* ============================================================
+   IMPROVEMENT 3 — persistent mini timer ring in collapsed bar
+   ============================================================ */
+.mini-ring{ display:none; flex-direction:column; align-items:center; gap:1px; }
+/* shown only when collapsed AND the timer is active */
+.sidebar.is-collapsed .tool-btn.is-timer-active .mini-ring{ display:flex; }
+.sidebar.is-collapsed .tool-btn.is-timer-active .tb-icon{ display:none; }
+.sidebar.is-collapsed .tool-btn.is-timer-active .tool-key{ display:none; }
+.sidebar.is-collapsed .tool-btn.is-timer-active{ height:auto; padding:5px 0 4px; }
+
+.mini-ring .mr-svg{ width:38px; height:38px; transform: rotate(-90deg); display:block; }
+.mr-track{ fill:none; stroke: rgba(255,255,255,.16); stroke-width:4; }
+.mr-prog{
+  fill:none; stroke: var(--blue); stroke-width:4; stroke-linecap:round;
+  stroke-dasharray: 113.097;        /* circumference of r=18 */
+  stroke-dashoffset: 0;
+  filter: drop-shadow(0 0 3px currentColor);
+}
+.mr-time{
+  font-family: var(--serif); font-size:.6rem; line-height:1;
+  color: var(--gold); font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 6px rgba(201,168,76,.5); margin-top:1px;
+}
+
+/* slide counter in the mini-bar (pptx mode) */
+.slide-counter{ display:flex; flex-direction:column; align-items:center; gap:1px; }
+.sc-label{ font-size:.5rem; letter-spacing:.18em; text-transform:uppercase; color:var(--text-faint); }
+.sc-nums{ font-family: var(--serif); font-size:.82rem; color: var(--gold); }
+.sc-nums b{ color: var(--text); font-weight:600; }
+.sc-sep{ color: var(--text-faint); margin:0 1px; }
+
+/* ============================================================
+   IMPROVEMENT 1 — upload zone + rendered pptx stage + nav
+   ============================================================ */
+.drop-zone{
+  position:relative;
+  border:1.5px dashed var(--glass-line2);
+  border-radius: var(--r-md);
+  background: rgba(0,0,0,.22);
+  padding: 26px 20px;
+  text-align:center;
+  cursor:pointer;
+}
+.drop-zone:hover, .drop-zone:focus-visible{
+  border-color: var(--gold-line); background: rgba(201,168,76,.06); outline:none;
+}
+.drop-zone.is-drag{
+  border-color: var(--gold); background: var(--gold-soft);
+  box-shadow: 0 0 0 3px var(--gold-soft);
+}
+.drop-zone.has-file{ border-style:solid; border-color: var(--gold-line); }
+.drop-ic{
+  width:34px; height:34px; fill:none; stroke: var(--gold);
+  stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; margin-bottom:8px;
+}
+.drop-title{ font-family: var(--serif); font-size:1.1rem; margin:.2rem 0; color: var(--text); }
+.drop-title strong{ color: var(--gold); }
+.drop-sub{ font-size:.78rem; color: var(--text-faint); line-height:1.55; margin:.2rem 0 0; }
+.drop-browse{ color: var(--gold); text-decoration:underline; }
+.drop-zone.has-file .drop-ic,
+.drop-zone.has-file .drop-title,
+.drop-zone.has-file .drop-sub{ display:none; }
+
+.file-info{
+  display:flex; align-items:center; gap:10px; text-align:left;
+  background: rgba(201,168,76,.10); border:1px solid var(--gold-line);
+  border-radius: var(--r-sm); padding:10px 12px;
+}
+.fi-ic{ width:22px; height:22px; flex:none; fill:none; stroke: var(--gold); stroke-width:1.6; stroke-linejoin:round; }
+.fi-text{ flex:1; font-family: var(--serif); font-size:.95rem; color: var(--text); overflow:hidden; }
+#fileName{ word-break:break-all; }
+.fi-meta{ color: var(--text-dim); font-family: var(--ui); font-size:.8rem; }
+.file-clear{
+  flex:none; width:26px; height:26px; border-radius:50%;
+  background: rgba(255,255,255,.06); border:1px solid var(--glass-line);
+  color: var(--text-dim); font-size:1.15rem; line-height:1;
+}
+.parse-status{ font-size:.8rem; margin-top:10px; color: var(--text-dim); }
+.parse-status.is-busy{ color: var(--gold); }
+.parse-status.is-err{ color: var(--red); }
+
+.or-sep{
+  display:flex; align-items:center; gap:12px;
+  margin:18px 0 14px; color: var(--text-faint);
+  font-size:.72rem; letter-spacing:.12em; text-transform:uppercase;
+}
+.or-sep::before, .or-sep::after{ content:""; height:1px; flex:1; background: var(--glass-line); }
+
+.pptx-stage{ position:absolute; inset:0; background: var(--navy); overflow:hidden; }
+.pptx-host{ position:absolute; inset:0; }
+.pptx-host .slide{ box-shadow: 0 22px 60px rgba(0,0,0,.6); }
+
+.slide-nav{
+  position:fixed; left:50%; bottom:22px; transform: translateX(-50%);
+  z-index:45;
+  display:flex; align-items:center; gap:14px;
+  padding:8px 14px; border-radius:999px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  border:1px solid var(--glass-line);
+  box-shadow: 0 12px 30px rgba(0,0,0,.5);
+}
+.nav-btn{
+  width:42px; height:42px; border-radius:50%;
+  display:grid; place-items:center;
+  background: rgba(255,255,255,.06); border:1px solid var(--glass-line); color: var(--text);
+}
+.nav-btn svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.nav-btn:hover{ border-color: var(--gold-line); color: var(--gold); }
+.nav-count{
+  font-family: var(--serif); font-size:.95rem; color: var(--text);
+  min-width:54px; text-align:center; font-variant-numeric: tabular-nums;
 }
 
 /* ============================================================

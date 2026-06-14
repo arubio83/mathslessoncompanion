@@ -2,12 +2,19 @@
    assets/js/timer.js
    Tool 1 — Countdown timer with GSAP-driven progress ring.
    Colour shifts calm blue → amber → red as time expires.
+
+   Drives TWO visualisations from one state:
+     • the full ring + high-contrast card in the expanded panel
+     • a compact mini-ring in the collapsed mini-bar (shown while
+       the timer is "active") — same colour logic, GSAP-smooth.
+
    Exposes window.TimerTool.init() -> { startPause, reset }.
    ============================================================ */
 (function (global) {
   'use strict';
 
-  var CIRC = 2 * Math.PI * 100;   // r = 100 → 628.318
+  var CIRC = 2 * Math.PI * 100;   // full ring, r = 100
+  var MINI = 2 * Math.PI * 18;    // mini ring, r = 18
   var hasGsap = function () { return typeof gsap !== 'undefined'; };
 
   /* colour ramp by fraction remaining (1 → 0) */
@@ -31,30 +38,48 @@
   }
 
   function init() {
-    var display = document.getElementById('timeDisplay');
-    var ring    = document.querySelector('.ring-prog');
+    var display  = document.getElementById('timeDisplay');
+    var ring     = document.querySelector('.ring-prog');
     var startBtn = document.getElementById('startPause');
     var resetBtn = document.getElementById('resetTimer');
     var customIn = document.getElementById('customTime');
     var setCustom = document.getElementById('setCustom');
-    var presets = document.querySelectorAll('.presets .chip');
+    var presets  = document.querySelectorAll('.presets .chip');
+
+    // mini-bar visualisation
+    var timerBtn = document.querySelector('.tool-btn[data-tool="timer"]');
+    var miniRing = timerBtn ? timerBtn.querySelector('.mr-prog') : null;
+    var miniTime = timerBtn ? timerBtn.querySelector('.mr-time') : null;
+
     if (!display || !ring) return {};
 
     ring.style.strokeDasharray = CIRC.toFixed(3);
+    if (miniRing) miniRing.style.strokeDasharray = MINI.toFixed(3);
 
     var total = 5 * 60;       // seconds
     var remaining = total;    // seconds (float while running)
     var running = false;
-    var lastTick = 0;
+    var started = false;      // started & not reset → mini-ring is "active"
     var finished = false;
+    var lastTick = 0;
 
     function paint() {
-      var frac = total > 0 ? remaining / total : 0;
-      ring.style.strokeDashoffset = (CIRC * (1 - frac)).toFixed(2);
+      var frac = total > 0 ? Math.max(0, remaining / total) : 0;
       var col = colourFor(frac);
+      var txt = fmt(remaining);
+
+      // full ring + card digits
+      ring.style.strokeDashoffset = (CIRC * (1 - frac)).toFixed(2);
       ring.style.stroke = col;
-      display.style.color = (frac <= 0.15) ? col : 'var(--text)';
-      display.textContent = fmt(remaining);
+      display.textContent = txt;
+
+      // mini ring in the collapsed bar
+      if (miniRing) {
+        miniRing.style.strokeDashoffset = (MINI * (1 - frac)).toFixed(2);
+        miniRing.style.stroke = col;
+      }
+      if (miniTime) miniTime.textContent = txt;
+      if (timerBtn) timerBtn.classList.toggle('is-timer-active', started);
     }
 
     function tick() {
@@ -64,19 +89,16 @@
       lastTick = now;
       remaining -= dt;
       if (remaining <= 0) {
-        remaining = 0; running = false;
+        remaining = 0; running = false; finished = true;
         startBtn.textContent = 'Start';
-        finished = true;
-        paint();
-        flash();
-        stopLoop();
+        paint(); flash(); stopLoop();
         return;
       }
       paint();
     }
 
-    /* drive the loop with gsap.ticker when present (so the ring is
-       GSAP-animated), else fall back to requestAnimationFrame */
+    /* drive the loop with gsap.ticker (so both rings are GSAP-animated,
+       jank-free), else fall back to requestAnimationFrame */
     var rafId = 0;
     function startLoop() {
       lastTick = performance.now();
@@ -91,18 +113,17 @@
     function flash() {
       if (!hasGsap()) return;
       gsap.fromTo(display, { scale: 1 },
-        { scale: 1.18, duration: 0.18, yoyo: true, repeat: 5, ease: 'power1.inOut',
-          transformOrigin: '50% 50%' });
+        { scale: 1.16, duration: 0.18, yoyo: true, repeat: 5, ease: 'power1.inOut', transformOrigin: '50% 50%' });
     }
-
     function pulse() {
       if (!hasGsap()) return;
       gsap.fromTo(display, { scale: 0.94 }, { scale: 1, duration: 0.4, ease: 'back.out(2)', transformOrigin: '50% 50%' });
     }
 
     function setTotal(sec) {
-      total = sec; remaining = sec; finished = false;
-      running = false; stopLoop();
+      total = sec; remaining = sec;
+      running = false; started = false; finished = false;
+      stopLoop();
       startBtn.textContent = 'Start';
       paint(); pulse();
     }
@@ -114,14 +135,17 @@
         startBtn.textContent = 'Resume';
       } else {
         if (remaining <= 0) return;
-        running = true; startBtn.textContent = 'Pause';
+        running = true; started = true;
+        startBtn.textContent = 'Pause';
         startLoop();
       }
+      paint();
     }
 
     function reset() {
-      running = false; stopLoop();
-      remaining = total; finished = false;
+      running = false; started = false; finished = false;
+      stopLoop();
+      remaining = total;
       startBtn.textContent = 'Start';
       paint(); pulse();
     }
