@@ -26,8 +26,13 @@
     jszip:     'https://cdn.jsdelivr.net/gh/meshesha/PPTXjs@master/js/jszip.min.js',
     jszipu:    'https://cdnjs.cloudflare.com/ajax/libs/jszip-utils/0.1.0/jszip-utils.min.js',
     filereader:'https://cdn.jsdelivr.net/gh/meshesha/PPTXjs@master/js/filereader.js',
+    // d3 + nv.d3 are referenced by PPTXjs in code paths many real decks hit (not only
+    // charts) — without them real decks throw "nv is not defined".
+    d3:        'https://cdn.jsdelivr.net/gh/meshesha/PPTXjs@master/js/d3.min.js',
+    nvd3:      'https://cdn.jsdelivr.net/gh/meshesha/PPTXjs@master/js/nv.d3.min.js',
     pptxjs:    'https://cdn.jsdelivr.net/gh/meshesha/PPTXjs@master/js/pptxjs.min.js',
-    css:       'https://cdn.jsdelivr.net/gh/meshesha/PPTXjs@master/css/pptxjs.css'
+    css:       'https://cdn.jsdelivr.net/gh/meshesha/PPTXjs@master/css/pptxjs.css',
+    nvcss:     'https://cdn.jsdelivr.net/gh/meshesha/PPTXjs@master/css/nv.d3.min.css'
   };
 
   var hasGsap = function () { return typeof gsap !== 'undefined'; };
@@ -36,6 +41,7 @@
     return new Promise(function (res, rej) {
       var s = document.createElement('script');
       s.src = src; s.async = false;
+      s.crossOrigin = 'anonymous';   // so uncaught errors carry real stacks, not "Script error."
       s.onload = function () { res(); };
       s.onerror = function () { rej(new Error('Could not load ' + src)); };
       document.head.appendChild(s);
@@ -87,12 +93,14 @@
   var libsP = null;
   function loadLibs() {
     if (libsP) return libsP;
-    loadCss(CDN.css);
-    // sequential: jQuery → JSZip(v2) → jszip-utils → filereader → pptxjs
+    loadCss(CDN.css); loadCss(CDN.nvcss);
+    // sequential: jQuery → JSZip(v2) → jszip-utils → filereader → d3 → nv.d3 → pptxjs
     libsP = loadScript(CDN.jquery)
       .then(function () { return loadScript(CDN.jszip); })
       .then(function () { patchJSZip(); return loadScript(CDN.jszipu); })
       .then(function () { patchJSZipUtils(); return loadScript(CDN.filereader); })
+      .then(function () { return loadScript(CDN.d3); })
+      .then(function () { return loadScript(CDN.nvd3); })
       .then(function () { return loadScript(CDN.pptxjs); })
       .catch(function (e) { libsP = null; throw e; });
     return libsP;
@@ -146,22 +154,32 @@
   function next() { if (idx < slides.length - 1) show(idx + 1); }
   function prev() { if (idx > 0) show(idx - 1); }
 
-  function pollForSlides(hostEl) {
+  /* PPTXjs does its conversion inside a FileReader callback, so a parse failure
+     surfaces as an *uncaught* window error, not a rejected promise — and the slides
+     simply never appear. We watch for that error and reject promptly with the real
+     message, instead of hanging until a timeout. Slides winning the race is success. */
+  function waitForRender(hostEl) {
     return new Promise(function (resolve, reject) {
-      var prev = -1, stable = 0, tries = 0, max = 600; // up to 60s for big decks
+      var captured = null;
+      function onErr(e) { if (!captured) captured = (e && (e.error || e.message)) || new Error('Render error'); }
+      global.addEventListener('error', onErr);
+      var prev = -1, stable = 0, tries = 0, max = 600; // ~60s safety net
       var iv = setInterval(function () {
         tries++;
         var n = hostEl.querySelectorAll('.slide').length;
         if (n > 0 && n === prev) {
           stable++;
-          if (stable >= 3) { clearInterval(iv); resolve(n); return; }
+          if (stable >= 3) { done(); resolve(n); return; }
         } else { stable = 0; }
         prev = n;
-        if (tries > max) {
-          clearInterval(iv);
-          if (n > 0) resolve(n); else reject(new Error('Rendering took too long'));
+        if (n === 0 && captured) {
+          done();
+          reject(captured instanceof Error ? captured : new Error(String(captured)));
+          return;
         }
+        if (tries > max) { done(); n > 0 ? resolve(n) : reject(new Error('Rendering took too long')); }
       }, 100);
+      function done() { clearInterval(iv); global.removeEventListener('error', onErr); }
     });
   }
 
@@ -179,7 +197,7 @@
         mediaProcess: false,   // skip audio/video player chrome — not needed in class
         jsZipV2: false
       });
-      return pollForSlides(hostEl);
+      return waitForRender(hostEl);
     }).then(function (n) {
       collectSlides();
       // remove PPTXjs's own stacking height so our absolute layout is clean

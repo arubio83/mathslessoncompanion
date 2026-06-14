@@ -112,13 +112,21 @@ companion/
 
 Parsing is **100% client-side** (an object URL is read in-browser; nothing is uploaded).
 PPTXjs ships against the **JSZip v2** API, lazy-loaded from CDN with its dependencies
-on first upload. Two small runtime shims are applied in `pptx.js` because this JSZip
-build misbehaves on modern binary inputs:
+(jQuery, JSZip, jszip-utils, filereader, **d3 + nv.d3**, pptxjs) on first upload.
 
+Notes / shims applied in `pptx.js`:
+
+- **d3 + nv.d3 are loaded** even though most lessons have no charts — PPTXjs references
+  them in code paths that ordinary real-world decks hit, and without them it throws
+  *"nv is not defined"* and renders nothing.
 - `JSZip.prototype.load` is wrapped to convert an **ArrayBuffer → binary string** first
   (the raw-ArrayBuffer path hangs).
 - `JSZipUtils.getBinaryContent` is rerouted through **`fetch()`** (its XHR hangs on
   `blob:` object URLs).
+- PPTXjs converts inside a FileReader callback, so a parse failure surfaces as an
+  *uncaught* error rather than a rejected promise. `waitForRender` watches for that and
+  **rejects promptly with the real message** (e.g. on a deck feature PPTXjs can't handle)
+  instead of hanging — the setup screen then shows that message under the drop zone.
 
 ## Design system
 
